@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Shooter Fight — 관전</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="logo">◎</span> AI SHOOTER FIGHT</div>
+  <div class="stat" id="st-game">게임 #-</div>
+  <div class="stat mono" id="st-time">00:00</div>
+  <div class="stat" id="st-alive">생존 -/-</div>
+  <div class="stat" id="st-zone">자기장 -</div>
+  <div class="spacer"></div>
+  <div class="controls">
+    <button id="btn-pause" title="일시정지/재개 (Space)">⏸</button>
+    <button id="btn-step" title="일시정지 상태에서 0.1초 진행 (.)">⏭</button>
+    <div class="seg" id="speed-seg">
+      <button data-speed="0.5">0.5×</button>
+      <button data-speed="1">1×</button>
+      <button data-speed="2">2×</button>
+      <button data-speed="4">4×</button>
+      <button data-speed="8">8×</button>
+      <button data-speed="0" title="컴퓨터가 낼 수 있는 최대 속도">MAX</button>
+    </div>
+    <button id="btn-new" title="새 맵으로 다시 시작 (N)">새 맵</button>
+  </div>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="view"></canvas>
+    <div id="feed"></div>
+    <div id="toggles">
+      <label><input type="checkbox" data-opt="vision"> 시야 원 <kbd>V</kbd></label>
+      <label><input type="checkbox" data-opt="pov"> 선택한 AI의 시점 <kbd>P</kbd></label>
+      <label><input type="checkbox" data-opt="names" checked> 이름</label>
+      <label><input type="checkbox" data-opt="intents"> 의도 <kbd>I</kbd></label>
+      <label><input type="checkbox" data-opt="itemLabels" checked> 아이템 이름</label>
+    </div>
+    <div id="banner" hidden></div>
+    <div id="gameover" hidden></div>
+    <div id="help">휠 확대 · 드래그 이동 · 클릭 선택 · 더블클릭/<kbd>F</kbd> 따라가기 · <kbd>Esc</kbd> 해제 · <kbd>Space</kbd> 일시정지 · <kbd>1</kbd>~<kbd>6</kbd> 배속</div>
+    <canvas id="minimap" width="180" height="180"></canvas>
+  </section>
+
+  <aside id="side">
+    <div class="panel" id="board-panel">
+      <div class="panel-h">순위 · 현황 <span class="dim" id="board-sub"></span></div>
+      <div id="board"></div>
+    </div>
+    <div class="panel" id="detail-panel">
+      <div class="panel-h">선택한 AI <span class="dim">(지도나 순위표에서 클릭)</span></div>
+      <div id="detail"><div class="empty">플레이어를 선택하면 인벤토리, 장비, 통계, 현재 의도가 보입니다.</div></div>
+    </div>
+    <div class="panel" id="series-panel">
+      <div class="panel-h">누적 전적 <span class="dim" id="series-sub"></span></div>
+      <div id="series"><div class="empty">첫 판이 끝나면 AI 종류별 성적이 쌓입니다.</div></div>
+    </div>
+  </aside>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
