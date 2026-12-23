@@ -26,7 +26,6 @@ BUILTIN: Dict[str, str] = {
     "random": "arena.agents.basic:RandomAgent",
     "idle": "arena.agents.basic:IdleAgent",
     "neural": "arena.agents.neural:NeuralAgent",
-    "llm": "arena.agents.llm:LLMAgent",
     "remote": "arena.agents.remote:RemoteAgent",
 }
 DEFAULT_ROSTER = "hunter=4,looter=4,camper=4,balanced=4,sniper=4"

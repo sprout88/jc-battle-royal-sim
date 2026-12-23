@@ -211,7 +211,7 @@ class GameConfig:
     density: float = 1.0                  # 장애물 밀도 배율
     loot_multiplier: float = 1.0          # 아이템 양 배율
     zone_time_scale: Optional[float] = None   # None이면 맵 크기에 맞춰 자동
-    lockstep: bool = False                # True면 느린 에이전트(LLM/원격)가 답할 때까지 게임 시간이 멈춤
+    lockstep: bool = False                # True면 느린 에이전트(원격 등)가 답할 때까지 게임 시간이 멈춤
 
     def resolve_map_size(self, n_players: int) -> float:
         if self.map_size:

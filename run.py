@@ -3,7 +3,7 @@
 AI Shooter Fight 실행기.
 
     python3 run.py                                  # 관전 뷰어 (브라우저 자동 열림)
-    python3 run.py --roster hunter=6,looter=6,llm=1
+    python3 run.py --roster hunter=6,looter=6,mybot=4
     python3 run.py --headless --games 50            # 화면 없이 여러 판 → 전적 표
     python3 run.py --list                           # 사용 가능한 에이전트 목록
 """
@@ -28,7 +28,7 @@ def main() -> None:
     ap.add_argument("--max-time", type=float, default=420.0, help="한 판 최대 게임시간(초)")
     ap.add_argument("--no-occlusion", action="store_true", help="벽이 시야를 가리지 않게")
     ap.add_argument("--lockstep", action="store_true",
-                    help="느린 에이전트(LLM/원격)가 응답할 때까지 게임 시간을 멈춤 (공정한 비교용)")
+                    help="원격 에이전트가 응답할 때까지 게임 시간을 멈춤 (공정한 비교용)")
     # 뷰어
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
@@ -40,11 +40,6 @@ def main() -> None:
     ap.add_argument("--games", type=int, default=20)
     ap.add_argument("--workers", type=int, default=0, help="병렬 프로세스 수 (0 = 자동)")
     # 에이전트 옵션
-    ap.add_argument("--llm-model", default=None, help="LLM 에이전트 모델 (기본 claude-opus-5-5)")
-    ap.add_argument("--llm-interval", type=float, default=None, help="LLM 판단 주기(게임 초)")
-    ap.add_argument("--llm-effort", default=None, choices=["low", "medium", "high", "xhigh", "max"],
-                    help="LLM 사고 노력 수준 (기본 low: 빠르고 저렴)")
-    ap.add_argument("--llm-mock", action="store_true", help="API 없이 가짜 두뇌로 LLM 에이전트 배관 시험")
     ap.add_argument("--neural-weights", default=None, help="신경망 에이전트 가중치 파일(.json)")
     ap.add_argument("--list", action="store_true", help="사용 가능한 에이전트 목록")
     args = ap.parse_args()
@@ -56,11 +51,7 @@ def main() -> None:
 
     roster = registry.parse_roster(args.roster)
     agent_kwargs = {}
-    llm_kw = {k: v for k, v in (("model", args.llm_model), ("interval", args.llm_interval),
-                                 ("effort", args.llm_effort), ("mock", args.llm_mock or None)) if v is not None}
     for name, _ in roster:
-        if name.startswith("llm") and llm_kw:
-            agent_kwargs[name] = dict(llm_kw)
         if name.startswith("neural") and args.neural_weights:
             agent_kwargs[name] = {"weights": args.neural_weights}
 

@@ -34,7 +34,7 @@ class Action:
 
     @staticmethod
     def from_dict(d: Dict[str, Any]) -> "Action":
-        """JSON(dict)에서 Action 생성. 원격/LLM 에이전트용. 잘못된 값은 무시."""
+        """JSON(dict)에서 Action 생성. 원격 에이전트용. 잘못된 값은 무시."""
         a = Action()
         if not isinstance(d, dict):
             return a
@@ -229,7 +229,7 @@ class Agent:
 
     def prepare(self, obs: Observation) -> None:
         """(선택) act() 직전에 모든 에이전트에게 먼저 호출됩니다.
-        LLM처럼 느린 에이전트가 여기서 비동기 요청을 시작하면 여러 에이전트가 병렬로 생각할 수 있습니다."""
+        외부 서비스를 부르는 느린 에이전트가 여기서 비동기 요청을 시작하면 여러 에이전트가 병렬로 생각할 수 있습니다."""
 
     def ready(self) -> bool:
         """(선택) lockstep 모드에서 False를 돌려주면 엔진이 게임 시간을 멈추고 기다립니다."""

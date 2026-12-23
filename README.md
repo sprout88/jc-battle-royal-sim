@@ -9,7 +9,7 @@
 - 스코프: 시야 반경은 1×(24m) → 2×(32m) → 4×(44m) → 8×(60m). 맵에서 주워야만 넓어짐.
 - 사격 감속: 쏘는 동안과 쏜 직후에는 느려지고, 움직이면서 쏘면 탄이 퍼짐.
   - 그래서 언제 쏘고 언제 피할지가 전투의 핵심입니다.
-- AI 모듈화: 규칙 기반 알고리즘, 신경망, LLM(Claude), 외부 프로그램(HTTP) 무엇이든 같은 인터페이스로 꽂을 수 있음.
+- AI 모듈화: 규칙 기반 알고리즘, 신경망, 외부 프로그램(HTTP) 무엇이든 같은 인터페이스로 꽂을 수 있음.
 
 순수 파이썬 표준 라이브러리만으로 돌아갑니다 (Python 3.9 이상). 설치할 것이 없습니다.
 
@@ -87,7 +87,6 @@ python3 run.py --list                                           # 쓸 수 있는
 | `sniper` | 규칙 기반 | 원거리, 저격총과 고배율 스코프 선호 |
 | `balanced` | 규칙 기반 | 중간 |
 | `neural` | 신경망 | MLP 정책. `models/neural_es.json` 가중치 사용 |
-| `llm` | Claude | 몇 초마다 상황을 읽고 전략 명령을 내리는 지휘관 + 자동조종 |
 | `remote` | 외부 프로그램 | HTTP로 조종받는 빈 슬롯 |
 | `mybot` | 예제 | [bots/example_bot.py](bots/example_bot.py) 템플릿 |
 | `random`, `idle` | 테스트용 | |
@@ -276,63 +275,9 @@ json.dump({"format": "arena-mlp", "feature_version": 1,
 
 ---
 
-## 상용 AI(LLM)를 API로 연결하기
+## 외부 프로그램으로 조종하기 (HTTP 원격 조종)
 
-**됩니다.** 다만 LLM은 한 번 답하는 데 수 초가 걸려서, 30Hz로 조이스틱을 직접 잡게 하면 게임이 되지 않습니다. 그래서 세 가지 방법을 넣어 두었습니다.
-
-### 방법 1: 내장 Claude 지휘관 (`--roster llm=1`)
-
-```
-[Claude]   몇 초마다, 그리고 중요한 순간(새 적 발견, 피격, 목표 사망)마다
-           텍스트 '상황 보고서'를 읽고 JSON 전략 명령을 내림
-              goal  : loot / explore / attack / retreat / hide / heal / zone / move_to / hold / auto
-              stance: aggressive / balanced / cautious,   target_id, x, y
-              thought(관전자에게 보이는 한 줄 생각), memo(다음 판단 때 돌려받는 자기 메모)
-[자동조종]  전술 봇 엔진이 그 명령을 실시간으로 수행 (길찾기, 리드샷, 무빙, 회피, 재장전)
-```
-
-- 상황 보고서에는 내 상태, 자기장, 보이는 적, 최근에 본 적, 피격·총성 기록, 알고 있는 아이템, 안 가 본 건물이 들어갑니다. 보이지 않는 정보는 넣지 않으므로 전장의 안개 규칙이 그대로 지켜집니다.
-- 생각하는 동안에도 게임과 자동조종은 계속 돌아갑니다. `--lockstep`으로 실행하면 Claude가 답할 때까지 게임 시간이 멈춥니다. 느린 AI와 빠른 봇을 공정하게 비교할 때 쓰세요.
-  - `--headless`로 Claude를 평가할 때는 꼭 `--lockstep`을 함께 쓰세요. 그렇지 않으면 게임이 최대 속도로 끝나 버려서 Claude가 거의 개입하지 못합니다.
-- 관전 화면에서 Claude 플레이어를 클릭하면 'AI 내부 상태'가 보입니다. 현재 명령, 생각, 메모, 호출 수, 평균 응답시간, 토큰 사용량이 표시됩니다.
-
-설치와 인증:
-
-```bash
-pip install anthropic                 # Python 3.10 이상 권장 (아래 참고)
-ant auth login                        # 또는 ANTHROPIC_API_KEY 환경변수 설정
-python3 run.py --roster llm=1,hunter=5,looter=5,balanced=5 --lockstep
-```
-
-- `ant`는 Anthropic CLI입니다. macOS에서는 `brew install anthropics/tap/ant`로 설치합니다.
-  - `ant auth login`을 실행하면 브라우저에서 Claude Console 계정으로 로그인합니다. API 키를 만들 필요가 없습니다.
-  - 사용 요금은 그 Console 조직에 청구됩니다. claude.ai 구독과는 별개입니다.
-  - 키를 쓰려면 Console에서 API 키를 만들어 `export ANTHROPIC_API_KEY=...`로 설정하세요.
-- anthropic SDK 1.x는 Python 3.10 이상이 필요합니다. Python 3.9에서는 pip이 마지막 0.x 버전을 설치합니다.
-  - 이 코드는 0.x에서도 동작하도록 만들었습니다.
-  - 다만 0.x가 `ant auth login` 로그인을 못 읽을 수 있으니, 그럴 때는 `ANTHROPIC_API_KEY`를 쓰세요.
-- 인증이나 패키지가 없으면 자동조종만으로 플레이하고, 상세 패널에 이유를 표시합니다.
-- `--llm-mock`을 붙이면 API 없이 가짜 두뇌로 배관만 시험할 수 있습니다.
-
-옵션:
-
-| 옵션 | 설명 |
-|---|---|
-| `--llm-model` | 기본 `claude-opus-5-5`. 예: `claude-sonnet-5-5`, `claude-haiku-5-5` |
-| `--llm-effort` | 사고 노력. 기본 `low` (빠르고 저렴). `medium`, `high`, `xhigh`, `max`로 올리면 신중해지지만 느려지고 비싸짐 |
-| `--llm-interval` | 정기 판단 주기 (게임 초, 기본 3) |
-
-- **비용 감각** (모델 가격표 기준 대략치): Opus 5.5는 입력 100만 토큰당 4달러, 출력 100만 토큰당 20달러입니다.
-  - 한 번 판단할 때 입력 약 2천 토큰과 출력 수백 토큰을 씁니다. 한 판에 수십~100회 판단하면 LLM 플레이어 1명당 판당 1~2달러 정도입니다.
-  - 정확한 사용량은 상세 패널의 토큰 수로 확인하세요.
-  - Haiku 5.5는 이보다 수십 배 싸지만 덜 똑똑합니다.
-- **요청 방식**:
-  - 매 요청이 독립된 한 턴입니다. 규칙 설명, 상황 보고서, 자기 메모만 보냅니다. 그래서 대화가 길어져도 비용이 늘지 않습니다.
-  - 규칙과 맵 설명 부분에는 프롬프트 캐시 표시를 해 두었습니다.
-  - 응답 형식은 JSON 스키마 구조화 출력으로 고정됩니다.
-  - 안전 분류기가 요청을 거절하면 서버가 권장 모델로 다시 시도하는 **서버 측 폴백**(`fallbacks="default"`)이 켜져 있습니다. 폴백을 지원하지 않는 Haiku 계열 모델에서는 자동으로 빠집니다.
-
-### 방법 2: HTTP 원격 조종 (`--roster remote=1`): 아무 언어, 아무 AI 서비스
+`--roster remote=1`로 빈 슬롯을 만들면, 어떤 언어로 짠 프로그램이든 HTTP로 관측을 받고 행동을 보내 플레이어 하나를 조종할 수 있습니다.
 
 ```bash
 python3 run.py --roster remote=1,hunter=5,looter=5,balanced=5 --lockstep
@@ -347,32 +292,8 @@ python3 examples/remote_client.py            # 다른 터미널에서
 | `POST /api/remote/<id>/action` | `{"move":[x,y], "aim":rad, "fire":true, ..., "intent":"...", "seq":N}` |
 
 - 관측은 10Hz로 갱신됩니다. 보낸 행동은 다음 행동을 보낼 때까지 유지됩니다.
-- `--lockstep`이면 원격 클라이언트가 답할 때까지 게임 시간이 멈춥니다. 최대 10초를 기다립니다.
-- JavaScript, Go 등 어떤 언어로든 클라이언트를 만들 수 있습니다. 다른 회사의 LLM API를 부르는 프로그램도 이 HTTP API로 그대로 붙일 수 있습니다.
+- `--lockstep`이면 원격 클라이언트가 답할 때까지 게임 시간이 멈춥니다. 최대 10초를 기다립니다. 응답이 느린 AI와 빠른 봇을 공정하게 비교할 때 쓰세요.
 - 서버는 기본적으로 내 컴퓨터(127.0.0.1)에서만 접속을 받습니다. 다른 컴퓨터에서 붙이려면 `--host 0.0.0.0`을 쓰세요. 이 API에는 인증이 없으니 신뢰할 수 있는 네트워크에서만 쓰세요.
-
-### 방법 3: 직접 만들기
-
-`Agent`를 상속해 `prepare()`에서 비동기 요청을 시작하고, `act()`에서 결과를 적용하면 됩니다. `ready()`로 lockstep을 지원할 수 있습니다. [arena/agents/llm.py](arena/agents/llm.py)가 그 예시입니다.
-
-더 확장한다면 이런 방향이 있습니다.
-
-- 관전 화면 캡처 이미지를 비전 입력으로 주기
-- 게임 조작을 MCP 도구로 노출해 Claude Desktop이나 Claude Code 같은 에이전트가 직접 플레이하게 하기
-- 여러 LLM을 한 판에 넣어 서로 싸우게 하기 (예: `--roster llm=4,hunter=8`)
-  - 모델이 다른 Claude끼리 붙이려면 `bots/`에 `LLMAgent`를 상속하고 모델만 바꾼 클래스를 만드세요.
-
-    ```python
-    # bots/haiku_commander.py  →  --roster llm=2,llm_haiku=2,hunter=8
-    from arena.agents.llm import LLMAgent
-
-    class HaikuCommander(LLMAgent):
-        key, label, name_prefix = "llm_haiku", "HK", "Haiku"
-
-        def __init__(self, **kw):
-            kw.setdefault("model", "claude-haiku-5-5")
-            super().__init__(**kw)
-    ```
 
 ---
 
@@ -398,12 +319,11 @@ python3 run.py --headless --games 100 --workers 8 --roster hunter=4,looter=4,cam
 | `--map-size` | 인원수로 자동 | 맵 한 변 길이 (m) |
 | `--max-time` | 420 | 한 판 최대 시간 (초) |
 | `--no-occlusion` | | 벽이 시야를 가리지 않게 |
-| `--lockstep` | | 느린 에이전트(LLM, 원격)가 답할 때까지 게임 시간을 멈춤 |
+| `--lockstep` | | 원격 에이전트가 답할 때까지 게임 시간을 멈춤 |
 | `--host`, `--port` | 127.0.0.1, 8765 | 관전 서버 주소 |
 | `--speed` | 1 | 시작 배속 (0 = 최대) |
 | `--no-browser`, `--no-auto-restart` | | 브라우저 자동 열기 끄기, 다음 판 자동 시작 끄기 |
 | `--headless`, `--games`, `--workers` | | 화면 없이 여러 판 |
-| `--llm-model`, `--llm-effort`, `--llm-interval`, `--llm-mock` | | LLM 에이전트 옵션 |
 | `--neural-weights` | `models/neural_es.json` | 신경망 가중치 파일 |
 
 ## 파일 구조
@@ -423,7 +343,6 @@ arena/
   server.py                 관전 서버 (SSE 스트리밍)와 원격 조종 HTTP API
   agents/
     tactical.py             규칙 기반 전술 봇 5종
-    llm.py                  Claude 지휘관
     neural.py               신경망 에이전트
     remote.py               HTTP 원격 조종 슬롯
     basic.py                random, idle
@@ -440,6 +359,5 @@ viewer/                     관전 화면 (HTML, CSS, JavaScript)
 
 | 패키지 | 용도 |
 |---|---|
-| `anthropic` | Claude 지휘관 (`llm`) |
 | `numpy` | 신경망 계산 가속 |
 | `gymnasium`, `torch`, `stable-baselines3` | 강화학습 |
